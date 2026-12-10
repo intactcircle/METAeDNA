@@ -192,9 +192,9 @@ download_blast_db <- function(database_path = ".",
     }
     readr::write_csv(target_table, file_info_path)
   }
-  show_time(paste0(
-    "Estimated file size: ", round(sum(target_table$website_size_g), 2),
-    "G, ", nrow(target_table), " files."
+  show_time(sprintf(
+    "Estimated file size: %.2f GiB, %d files.",
+    sum(target_table$website_size_g), nrow(target_table)
   ))
  #  show_time(paste0("Downloading ", nrow(target_table), " nt files."))
 
@@ -257,10 +257,25 @@ download_blast_db <- function(database_path = ".",
       full_result$status_code %in% 200:299
     full_ok[is.na(full_ok)] <- FALSE
     download_ok[unsafe_resume] <- full_ok
+    status_code[unsafe_resume] <- full_result$status_code
+    download_result$error[unsafe_resume] <- full_result$error
   }
   if (any(!download_ok)) {
-    stop(sum(!download_ok),
-         " NCBI nt archive download(s) failed. Partial files were retained for the next run.",
+    failed <- which(!download_ok)
+    failed_status <- status_code[failed]
+    status_label <- ifelse(is.na(failed_status) | failed_status == 0L,
+                           "No HTTP response", paste("HTTP", failed_status))
+    counts <- table(status_label)
+    examples <- head(failed, 5L)
+    details <- download_result$error[examples]
+    details[is.na(details)] <- ""
+    stop("Failed NCBI nt archive downloads: ", length(failed),
+         ". Partial files were retained for the next run.\n",
+         paste(sprintf("%s: %d", names(counts), as.integer(counts)), collapse = ", "),
+         "\nExamples:\n",
+         paste(target_table$file_name[examples],
+               status_label[match(examples, failed)],
+               details, sep = " | ", collapse = "\n"),
          call. = FALSE)
   }
   for (i in seq_along(archive_path)) {
@@ -660,8 +675,8 @@ fetch_gb_reference_online <- function(taxon_names = NULL, taxids = NULL,
     if (position == 0L) {
       ids <- as.character(search$idlist)
     } else {
-      search_params["retstart"] <- as.character(position)
-      search_params["retmax"] <- as.character(page_size)
+      search_params["retstart"] <- sprintf("%.0f", position)
+      search_params["retmax"] <- sprintf("%.0f", page_size)
       search_body <- paste(
         names(search_params),
         vapply(search_params, utils::URLencode, "", reserved = TRUE),
