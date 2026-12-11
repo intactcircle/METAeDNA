@@ -6,40 +6,136 @@
 #' complete COL export. In-memory input can construct missing lineage columns
 #' from parent relationships.
 #'
-#' The input must contain Catalogue of Life-style columns such as `col:ID`,
-#' `col:parentID`, `col:scientificName`, `col:rank`, and `col:status`. Column
-#' names may retain the `col:` prefix or use plain names. In ColDP `NameUsage`
-#' data, `parentID` identifies the taxonomic parent for accepted taxa and the
-#' accepted taxon for synonyms. Explicit `acceptedNameUsageID` or
-#' `acceptedTaxonID` fields take precedence when present.
-#'
-#' @param col_data Path to a COL `NameUsage.tsv` file, or a data frame or
-#'   tibble containing COL taxon data.
+#' @param col_data Defaults to `NULL`: download the latest COL Base Release
+#'   in ColDP format and extract `NameUsage.tsv` beside `db_path`. An existing
+#'   `NameUsage.tsv` in that directory is reused. Alternatively, supply a
+#'   path to `NameUsage.tsv`, or a data frame or
+#'   tibble with one row per accepted name or synonym. Required columns are
+#'   `ID`, `parentID`, `scientificName`, and `rank`; see Details for the format.
 #' @param db_path Path to the SQLite database to create.
 #' @param table Name of the SQLite table to write.
 #' @param overwrite Logical. If `TRUE`, remove an existing database at
-#'   `db_path`.
+#'   `db_path`. If `FALSE` and the database exists, the function stops with
+#'   an error.
 #' @param max_depth Maximum parent-chain iterations used when filling lineage
 #'   columns for in-memory input.
 #' @param chunk_size Number of rows per read or write chunk.
+#'
+#' @details
+#' For manual downloads, choose **ColDP** on the
+#' [Catalogue of Life download page](https://www.catalogueoflife.org/data/download)
+#' or select a dated release from the
+#' [ChecklistBank archive](https://download.checklistbank.org/col/monthly/).
+#' Automatic download uses `latest_coldp.zip` from ChecklistBank. Only
+#' `NameUsage.tsv` is extracted; the temporary ZIP is removed after use.
+#' Pass an explicit file path to build from a specific release.
+#'
+#' A custom data frame or tibble uses these columns:
+#' \describe{
+#'   \item{ID}{Unique, non-missing identifier for each row. Character IDs are
+#'     recommended. These are identifiers within the supplied table, not NCBI
+#'     TaxIDs; user-defined IDs are supported.}
+#'   \item{parentID}{For an accepted name, the `ID` of its parent taxon.
+#'     Use `NA_character_` when no parent is supplied. For a synonym, this
+#'     column can contain the `ID` of its accepted name, as in ColDP exports.}
+#'   \item{scientificName}{Scientific name without authorship, for example
+#'     `"Quercus robur"`. Store authorship separately in an optional
+#'     `authorship` column.}
+#'   \item{rank}{Taxonomic rank, for example `"kingdom"`, `"family"`,
+#'     `"genus"`, or `"species"`.}
+#'   \item{status}{Name status, for example `"accepted"` or `"synonym"`.
+#'     Include this column when the table contains synonyms.}
+#'   \item{acceptedNameUsageID, acceptedTaxonID}{Optional accepted-name ID for
+#'     a synonym. These fields take precedence over `parentID` when supplied.}
+#' }
+#' Column names may include the `col:` prefix, for example `col:ID`.
+#' Keep identifiers consistent across `ID`, `parentID`, and accepted-name
+#' columns. Include the referenced parent and accepted-name rows in the table.
+#' A species-name list alone is not sufficient.
+#'
+#' Optional lineage columns are `kingdom`, `phylum`, `class`, `order`, `family`,
+#' `genus`, and `species`; their values are scientific names, not IDs.
+#' For in-memory input, missing lineage values are filled from the supplied
+#' parent relationships. Ranks absent from the parent chain remain `NA`.
+#' Direct TSV import requires all seven lineage columns to be present;
+#' read the TSV into a tibble first if lineage must be reconstructed.
 #'
 #' @return Invisibly returns `db_path`.
 #' @export
 #'
 #' @examples
 #' \dontrun{
+#' # Download the Base Release automatically if NameUsage.tsv is absent.
+#' build_col_taxonomy_database(db_path = "reference/COL/col.sqlite")
+#'
 #' # Recommended for a complete COL export
 #' build_col_taxonomy_database("NameUsage.tsv", "col.sqlite", overwrite = TRUE)
 #'
 #' # An already loaded COL table is also supported
 #' build_col_taxonomy_database(col_data, "col.sqlite", overwrite = TRUE)
 #' }
-build_col_taxonomy_database <- function(col_data,
+#'
+#' # A custom hierarchy with two species and one synonym
+#' col_data <- tibble::tribble(
+#'   ~ID,  ~parentID,     ~scientificName,        ~rank,     ~status,
+#'   "k1", NA_character_, "Plantae",              "kingdom", "accepted",
+#'   "o1", "k1",          "Fagales",              "order",   "accepted",
+#'   "f1", "o1",          "Fagaceae",             "family",  "accepted",
+#'   "g1", "f1",          "Quercus",              "genus",   "accepted",
+#'   "s1", "g1",          "Quercus robur",        "species", "accepted",
+#'   "s2", "g1",          "Quercus petraea",      "species", "accepted",
+#'   "n1", "s1",          "Quercus pedunculata",  "species", "synonym"
+#' )
+#' db_path <- tempfile(fileext = ".sqlite")
+#' build_col_taxonomy_database(col_data, db_path)
+#' col_match_species(c("Quercus robur", "Quercus pedunculata"), db_path = db_path)
+build_col_taxonomy_database <- function(col_data = NULL,
                              db_path,
                              table = "col_taxa",
                              overwrite = FALSE,
                              max_depth = 40,
                              chunk_size = 100000L) {
+  db_path <- path.expand(db_path)
+  if (file.exists(db_path) && !isTRUE(overwrite)) {
+    stop("Database already exists: ", db_path,
+         ". Set overwrite = TRUE to replace it.", call. = FALSE)
+  }
+  if (is.null(col_data)) {
+    db_dir <- dirname(db_path)
+    if (!dir.exists(db_dir) && !dir.create(db_dir, recursive = TRUE)) {
+      stop("Cannot create database directory: ", db_dir, call. = FALSE)
+    }
+    col_data <- file.path(db_dir, "NameUsage.tsv")
+    if (!file.exists(col_data)) {
+      archive <- tempfile("col-", tmpdir = db_dir, fileext = ".zip")
+      on.exit(unlink(archive), add = TRUE)
+      old_options <- options(timeout = max(3600, getOption("timeout")))
+      on.exit(options(old_options), add = TRUE)
+      message("Downloading the latest Catalogue of Life Base Release...")
+      status <- utils::download.file(
+        "https://download.checklistbank.org/col/latest_coldp.zip", archive,
+        mode = "wb"
+      )
+      if (status != 0L) stop("COL download failed.", call. = FALSE)
+      members <- utils::unzip(archive, list = TRUE)$Name
+      name_usage <- members[basename(members) == "NameUsage.tsv"]
+      if (length(name_usage) != 1L) {
+        stop("Expected one NameUsage.tsv in the COL archive.", call. = FALSE)
+      }
+      # Extract to a staging directory so a partial file is not reused.
+      staging <- tempfile("col-extract-", tmpdir = db_dir)
+      if (!dir.create(staging)) stop("Cannot create COL extraction directory.", call. = FALSE)
+      on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+      message("Extracting NameUsage.tsv...")
+      extracted <- utils::unzip(archive, files = name_usage, exdir = staging,
+                                junkpaths = TRUE)
+      if (length(extracted) != 1L || !isTRUE(file.size(extracted) > 0) ||
+          !file.rename(extracted, col_data)) {
+        stop("Could not extract NameUsage.tsv to: ", db_dir, call. = FALSE)
+      }
+    }
+  }
+
   if (is.character(col_data) && length(col_data) != 1L) {
     stop(
       "Character input to col_data must be one NameUsage.tsv file path.",
