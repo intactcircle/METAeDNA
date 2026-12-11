@@ -54,7 +54,7 @@ run_shiny <- function(work_dir = ".", launch.browser = interactive(),
     barcode_split = list(fastq_1 = "", fastq_2 = "", reaction_table = "", with_primer = TRUE, n_threads = 1, batch_size = 100000),
     dada2 = list(barcode_files = "", experiment = "run1", trunc_len = c(0, 0), max_ee = c(2, 2), n_threads = 1),
     collapse_sequences = list(fasta_file = "", n_threads = 1, batch_size = 100000),
-    denoise = list(fasta_file = "", sequence_min_L = 1, sequence_max_L = 1000, min_count = 1,
+    denoise = list(fasta_file = "", min_length = 1, max_length = 1000, min_count = 1,
                    threshold = 0.05, max_diff = 1, max_indel = 0, keep_internal = FALSE, n_threads = 1),
     vsearch_remove_chimeras = list(fasta_file = "", mode = c("uchime_denovo", "uchime2_denovo", "uchime3_denovo", "uchime_ref"),
                                   ref_fasta = "", vsearch_exe_path = "", n_threads = 1),
@@ -125,7 +125,7 @@ run_shiny <- function(work_dir = ".", launch.browser = interactive(),
   threshold = "Cutoff used by the selected correction or denoising method.", identity_threshold = "Optional rank thresholds, for example species=100,genus=98,family=95.",
   control_names = "Comma-separated blank categories, for example FB,EB,PB.", missing_columns = "Fill missing reaction columns with zero or stop with an error.",
   replicate_number = "Optional fixed averaging denominator; empty uses detected replicate count.", endpoint = "Optional extrapolation end depth; empty uses 110% of the maximum depth.",
-  sequence_min_L = "Minimum retained sequence length.", sequence_max_L = "Maximum retained sequence length.", min_count = "Minimum sequence abundance.",
+  min_length = "Minimum retained sequence length.", max_length = "Maximum retained sequence length.", min_count = "Minimum sequence abundance.",
   max_diff = "Maximum substitutions for denoising neighbours.", max_indel = "Maximum short indels for denoising neighbours.",
   keep_internal = "Keep sequences labelled internal; otherwise their counts are removed.", database = "BLAST database prefix, not an individual archive.",
   taxids = "One or more comma-separated NCBI TaxIDs.", taxon_names = "Comma-separated NCBI taxon names; requires ncbi_db.", regex_expression = "Plain annotation text or a regular expression used to select accessions.",
@@ -426,7 +426,7 @@ run_shiny <- function(work_dir = ".", launch.browser = interactive(),
               if (any(!is.finite(value)) || any(!nzchar(names(value)))) stop("identity_threshold contains an invalid rank or value.")
             }
           }
-          if (name %in% c("replicate_number", "bin_size", "endpoint", "min_length", "max_length")) {
+          if (name %in% c("replicate_number", "bin_size", "endpoint", "min_length", "max_length") && is.character(value)) {
             value <- if (nzchar(value)) suppressWarnings(as.numeric(value)) else NULL
             if (length(value) && !is.finite(value)) stop(name, " must be a number or left empty.")
           }

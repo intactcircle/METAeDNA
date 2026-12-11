@@ -70,14 +70,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // denoise
-void denoise(std::string fasta_file, std::string output_fasta, size_t sequence_min_L, size_t sequence_max_L, size_t min_count, double threshold, int n_threads, size_t max_diff, size_t max_indel, bool keep_internal, bool keep_previous_stat, bool compress_output, bool enable_avx2, bool debug, int compress_level);
-RcppExport SEXP _METAeDNA_denoise(SEXP fasta_fileSEXP, SEXP output_fastaSEXP, SEXP sequence_min_LSEXP, SEXP sequence_max_LSEXP, SEXP min_countSEXP, SEXP thresholdSEXP, SEXP n_threadsSEXP, SEXP max_diffSEXP, SEXP max_indelSEXP, SEXP keep_internalSEXP, SEXP keep_previous_statSEXP, SEXP compress_outputSEXP, SEXP enable_avx2SEXP, SEXP debugSEXP, SEXP compress_levelSEXP) {
+void denoise(std::string fasta_file, std::string output_fasta, size_t min_length, size_t max_length, size_t min_count, double threshold, int n_threads, size_t max_diff, size_t max_indel, bool keep_internal, bool keep_previous_stat, bool compress_output, bool enable_avx2, bool debug, int compress_level);
+RcppExport SEXP _METAeDNA_denoise(SEXP fasta_fileSEXP, SEXP output_fastaSEXP, SEXP min_lengthSEXP, SEXP max_lengthSEXP, SEXP min_countSEXP, SEXP thresholdSEXP, SEXP n_threadsSEXP, SEXP max_diffSEXP, SEXP max_indelSEXP, SEXP keep_internalSEXP, SEXP keep_previous_statSEXP, SEXP compress_outputSEXP, SEXP enable_avx2SEXP, SEXP debugSEXP, SEXP compress_levelSEXP) {
 BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< std::string >::type fasta_file(fasta_fileSEXP);
     Rcpp::traits::input_parameter< std::string >::type output_fasta(output_fastaSEXP);
-    Rcpp::traits::input_parameter< size_t >::type sequence_min_L(sequence_min_LSEXP);
-    Rcpp::traits::input_parameter< size_t >::type sequence_max_L(sequence_max_LSEXP);
+    Rcpp::traits::input_parameter< size_t >::type min_length(min_lengthSEXP);
+    Rcpp::traits::input_parameter< size_t >::type max_length(max_lengthSEXP);
     Rcpp::traits::input_parameter< size_t >::type min_count(min_countSEXP);
     Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
     Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
@@ -89,7 +89,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type enable_avx2(enable_avx2SEXP);
     Rcpp::traits::input_parameter< bool >::type debug(debugSEXP);
     Rcpp::traits::input_parameter< int >::type compress_level(compress_levelSEXP);
-    denoise(fasta_file, output_fasta, sequence_min_L, sequence_max_L, min_count, threshold, n_threads, max_diff, max_indel, keep_internal, keep_previous_stat, compress_output, enable_avx2, debug, compress_level);
+    denoise(fasta_file, output_fasta, min_length, max_length, min_count, threshold, n_threads, max_diff, max_indel, keep_internal, keep_previous_stat, compress_output, enable_avx2, debug, compress_level);
     return R_NilValue;
 END_RCPP
 }

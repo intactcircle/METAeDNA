@@ -1,12 +1,12 @@
 ---
-title: "1. Sequence processing and reaction counts"
+title: "1. Sequence processing"
 output:
   rmarkdown::html_vignette:
     toc: true
     number_sections: false
     css: "style.css"
 vignette: >
-  %\VignetteIndexEntry{1. Sequence processing and reaction counts}
+  %\VignetteIndexEntry{1. Sequence processing}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
 ---
@@ -256,7 +256,7 @@ connected to more abundant neighbors are classified separately in each PCR.
 This PCR-aware abundance and neighborhood strategy is based on the 
 algorithm distributed with `OBITools`.
 
-`sequence_min_L` and `sequence_max_L` set the expected amplicon-length range.
+`min_length` and `max_length` set the expected amplicon-length range.
 
 ```{r, eval=FALSE}
 # Sequences retained after abundance filtering and denoising.
@@ -265,8 +265,8 @@ denoised_file <- "data/04_denoised.fasta"
 METAeDNA::denoise(
   fasta_file = unique_file,
   output_fasta = denoised_file,
-  sequence_min_L = 10L,
-  sequence_max_L = 1000L,
+  min_length = 10L,
+  max_length = 1000L,
   min_count = 10L,
   threshold = 0.5,
   max_diff = 1L,
@@ -442,7 +442,7 @@ Each `reaction_id` identifies one PCR reaction. Reactions with the same
 
 The following artificial counts illustrate replicate merging. In the analysis
 workflow, merging takes place after classification in
-[part 3](03_Community_analysis.html), not at this stage.
+[part 3](03_Downstream_analysis.html), not at this stage.
 ```{r, eval=FALSE}
 replicate_counts <- matrix(
   (seq_len(100) * 11) %% 37,
@@ -491,7 +491,7 @@ saveRDS(
 )
 ```
 
-Continue with [reference databases and taxonomy](02_Reference_taxonomy.html).
+Continue with [reference databases and classification](02_Reference_taxonomy.html).
 
 ## References
 

@@ -1,12 +1,12 @@
 ---
-title: "2. Reference databases and taxonomic assignment"
+title: "2. Reference databases and classification"
 output:
   rmarkdown::html_vignette:
     toc: true
     number_sections: false
     css: "style.css"
 vignette: >
-  %\VignetteIndexEntry{2. Reference databases and taxonomic assignment}
+  %\VignetteIndexEntry{2. Reference databases and classification}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
 ---
@@ -69,8 +69,8 @@ METAeDNA::build_ncbi_taxonomy_database(
   sql_path = taxonomy_db,
   download = TRUE,
   resume = TRUE,
-  overwrite = TRUE,
-  overwrite_scope = "database" # overwrite the entire SQL database.
+  overwrite = FALSE, # Set TRUE only when intentionally rebuilding an existing database.
+  overwrite_scope = "database" # With overwrite = TRUE, replace the entire SQLite database.
 )
 
 
@@ -163,14 +163,23 @@ Build the local SQLite database:
 ```{r, eval=FALSE}
 METAeDNA::build_col_taxonomy_database(
   col_data = "data/reference/COL/NameUsage.tsv", # Name-usage table extracted from the COL archive.
-  db_path = col_db,
-  overwrite = TRUE
+  db_path = col_db
 )
 ```
 
 The database retains accepted names, synonyms, authorship, rank, identifiers,
 and lineage fields. Exact matching is preferred; optional `fuzzy` matching should
 be inspected because a short edit distance does not prove taxonomic identity.
+
+***Load the species checklist:***
+
+The checklist is also used to build the reference database in Step 5.
+
+```{r, eval=FALSE}
+aquatic_names <- read.csv(
+  system.file("extdata", "aquatic_species.csv", package = "METAeDNA") # Built-in aquatic species checklist.
+)
+```
 
 ***Run a query:***
 ```{r, eval=FALSE}
@@ -181,11 +190,7 @@ col_matches <- METAeDNA::col_match_species(
   fuzzy = TRUE,
   max_dist = 1
 )
-# Query the built-in Chinese aquatic plant checklist
-aquatic_names <- read.csv(
-  system.file("extdata", "aquatic_species.csv", package = "METAeDNA") # Built-in aquatic species checklist.
-)
-
+# Match names from the checklist.
 col_matches <- METAeDNA::col_match_species(
   aquatic_names$Latin,
   db_path = col_db,
@@ -622,5 +627,5 @@ DADA2 joins directly by sequence. In the reference produced here,
 `Species` contains the full scientific name. Missing species assignments
 remain unassigned for the species-level matrix.
 
-[sequencing depth and community diversity](03_Community_analysis.html).
+[downstream analysis](03_Downstream_analysis.html).
 

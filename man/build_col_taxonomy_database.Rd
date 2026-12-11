@@ -22,7 +22,8 @@ tibble containing COL taxon data.}
 \item{table}{Name of the SQLite table to write.}
 
 \item{overwrite}{Logical. If \code{TRUE}, remove an existing database at
-\code{db_path}.}
+\code{db_path}. If \code{FALSE} and the database exists, the function stops
+with an error.}
 
 \item{max_depth}{Maximum parent-chain iterations used when filling lineage
 columns for in-memory input.}

@@ -10,7 +10,7 @@ build_ncbi_taxonomy_database(
   include_WGS = FALSE,
   taxdump_dir = ".",
   sql_path = "./taxdump.sqlite",
-  overwrite = F,
+  overwrite = FALSE,
   download = T,
   resume = T,
   create_index = T,
@@ -48,7 +48,7 @@ should provide at least 120 GB of free space when building a full
 accession2taxid database with WGS data and indexed.}
 
 \item{overwrite}{(logical) whether existing data may be replaced. If
-\code{FALSE} and \code{sql_path} exists, no changes are made.}
+\code{FALSE} and \code{sql_path} exists, the function stops with an error.}
 
 \item{download}{(logical) if \code{TRUE}, download required files that are
 missing or whose local size differs from the current NCBI

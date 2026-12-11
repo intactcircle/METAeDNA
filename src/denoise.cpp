@@ -564,9 +564,9 @@ void remove_internal_key(Node& nd) {
 //' @param output_fasta (character )string; path to the output FASTA file. If the
 //'   file name ends with \code{.gz} or \code{compress_output = TRUE}, the
 //'   output is gzip-compressed.
-//' @param sequence_min_L (integer); minimum sequence length to retain. Sequences
+//' @param min_length (integer); minimum sequence length to retain. Sequences
 //'   shorter than this threshold are discarded before denoising.
-//' @param sequence_max_L (integer); maximum sequence length to retain. Sequences
+//' @param max_length (integer); maximum sequence length to retain. Sequences
 //'   longer than this threshold are discarded before denoising.
 //' @param min_count (integer) minimum total read count (summed over all PCRs)
 //'   required to keep a sequence. Sequences with total counts below this
@@ -630,8 +630,8 @@ void remove_internal_key(Node& nd) {
 // [[Rcpp::export]]
 void denoise(std::string fasta_file,
     std::string output_fasta,
-    size_t sequence_min_L = 1,
-    size_t sequence_max_L = 1000,
+    size_t min_length = 1,
+    size_t max_length = 1000,
     size_t min_count = 1,
     double threshold = 0.05,
     int n_threads = 32,
@@ -646,7 +646,7 @@ void denoise(std::string fasta_file,
 {
     check_processing_parameters(n_threads, 1, compress_level);
     check_output_path(output_fasta, {fasta_file});
-    if (sequence_min_L < 1 || sequence_max_L < sequence_min_L || sequence_max_L > INT_MAX ||
+    if (min_length < 1 || max_length < min_length || max_length > INT_MAX ||
         min_count < 1 || min_count > INT_MAX || max_diff > INT_MAX || max_indel > INT_MAX ||
         !std::isfinite(threshold) || threshold <= 0 || threshold >= 1)
         throw std::invalid_argument("Invalid length, count, difference, or abundance-ratio threshold.");
@@ -721,7 +721,7 @@ void denoise(std::string fasta_file,
         }
         nd.total_count = parse_total_or_sum(nd.raw_header, nd.exp_sample_count);
         // Filter out not target length sequences
-        if (sequence_min_L > nd.seq_length || sequence_max_L < nd.seq_length) continue;
+        if (min_length > nd.seq_length || max_length < nd.seq_length) continue;
         // Filter out low count sequences
         if (nd.total_count < min_count) continue;
         //

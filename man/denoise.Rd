@@ -7,8 +7,8 @@
 denoise(
   fasta_file,
   output_fasta,
-  sequence_min_L = 1L,
-  sequence_max_L = 1000L,
+  min_length = 1L,
+  max_length = 1000L,
   min_count = 1L,
   threshold = 0.05,
   n_threads = 32L,
@@ -30,10 +30,10 @@ may be plain text or gzip-compressed (suffix \code{.gz}).}
 file name ends with \code{.gz} or \code{compress_output = TRUE}, the
 output is gzip-compressed.}
 
-\item{sequence_min_L}{(integer); minimum sequence length to retain. Sequences
+\item{min_length}{(integer); minimum sequence length to retain. Sequences
 shorter than this threshold are discarded before denoising.}
 
-\item{sequence_max_L}{(integer); maximum sequence length to retain. Sequences
+\item{max_length}{(integer); maximum sequence length to retain. Sequences
 longer than this threshold are discarded before denoising.}
 
 \item{min_count}{(integer) minimum total read count (summed over all PCRs)

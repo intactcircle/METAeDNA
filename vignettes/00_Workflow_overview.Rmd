@@ -15,20 +15,14 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-The workflow is divided into three tutorials. Run them from the same working
-directory; intermediate RDS files connect the steps.
-
-| Tutorial | Main inputs | Saved outputs |
-|---|---|---|
-| [1. Sequence processing](01_Sequence_processing.html) | Paired FASTQ, reaction definitions, blank and replicate design | `data/workflow_tables.rds`: cleaned reaction counts and control table |
-| [2. Reference databases and taxonomy](02_Reference_taxonomy.html) | Species checklist, local nt or downloaded reference records, cleaned sequences | `data/taxonomy_results.rds`: classifications linked by `SEQ` |
-| [3. Sequencing depth and diversity](03_Community_analysis.html) | Reaction counts, control table, classification results | Sample RRA, community matrix, depth summaries, diversity and plots |
-
-Part 1 ends at corrected reaction counts. Part 2 builds references and assigns
-taxonomy. Part 3 selects classified sequences through `SEQ`, calculates RRA
-within each reaction, and merges technical replicates. Each reaction's RRA
-denominator is its total retained classified reads. Sequencing-depth summaries
-use reaction counts, not RRA. Part 2 also accepts independent BLAST tables.
+- [1. Sequence processing](01_Sequence_processing.html): merge paired-end reads,
+  assign PCR reactions, collapse identical sequences, denoise, remove chimeras,
+  and correct contamination using negative controls.
+- [2. Reference databases and classification](02_Reference_taxonomy.html):
+  build reference and taxonomy databases, perform in-silico PCR, and assign taxonomy.
+- [3. Downstream analysis](03_Downstream_analysis.html): calculate relative read abundance,
+  merge technical replicates, construct community matrices, and assess sequencing
+  depth, sampling coverage, and diversity.
 
 ![METAeDNA workflow](Workflow.svg){width="100%"}
 

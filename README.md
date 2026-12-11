@@ -14,30 +14,24 @@ including technical replicates and blanks. The example library uses paired
 ## Contents
 
 - [Workflow overview](#workflow-overview)
-- [1. Sequence processing and reaction counts](#sequence-processing)
-- [2. Reference databases and taxonomic assignment](#reference-databases-and-taxonomy)
-- [3. Sequencing depth and community diversity](#sequencing-depth-and-diversity)
+- [1. Sequence processing](#sequence-processing)
+- [2. Reference databases and classification](#reference-databases-and-classification)
+- [3. Downstream analysis](#downstream-analysis)
 
 <a id="workflow-overview"></a>
 
 ## Workflow overview
 
 
-The workflow is divided into three tutorials. Run them from the same
-working directory; intermediate RDS files connect the steps.
+- [1. Sequence processing](#sequence-processing): merge paired-end reads,
+  assign PCR reactions, collapse identical sequences, denoise, remove chimeras,
+  and correct contamination using negative controls.
+- [2. Reference databases and classification](#reference-databases-and-classification):
+  build reference and taxonomy databases, perform in-silico PCR, and assign taxonomy.
+- [3. Downstream analysis](#downstream-analysis): calculate relative read abundance,
+  merge technical replicates, construct community matrices, and assess sequencing
+  depth, sampling coverage, and diversity.
 
-| Tutorial                                                          | Main inputs                                                                    | Saved outputs                                                         |
-|-------------------------------------------------------------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| [1. Sequence processing](#sequence-processing)             | Paired FASTQ, reaction definitions, blank and replicate design                 | `data/workflow_tables.rds`: cleaned reaction counts and control table |
-| [2. Reference databases and taxonomy](#reference-databases-and-taxonomy) | Species checklist, local nt or downloaded reference records, cleaned sequences | `data/taxonomy_results.rds`: classifications linked by `SEQ`          |
-| [3. Sequencing depth and diversity](#sequencing-depth-and-diversity)   | Reaction counts, control table, classification results                         | Sample RRA, community matrix, depth summaries, diversity and plots    |
-
-Part 1 ends at corrected reaction counts. Part 2 builds references and
-assigns taxonomy. Part 3 selects classified sequences through `SEQ`,
-calculates RRA within each reaction, and merges technical replicates.
-Each reaction’s RRA denominator is its total retained classified reads.
-Sequencing-depth summaries use reaction counts, not RRA. Part 2 also
-accepts independent BLAST tables.
 
 ![METAeDNA workflow](vignettes/Workflow.svg)
 
@@ -369,7 +363,7 @@ METAeDNA::count_records(unique_file)
 > neighborhood strategy is based on the algorithm distributed with
 > `OBITools`.
 
-`sequence_min_L` and `sequence_max_L` set the expected amplicon-length
+`min_length` and `max_length` set the expected amplicon-length
 range.
 
 ``` r
@@ -379,8 +373,8 @@ denoised_file <- "data/04_denoised.fasta"
 METAeDNA::denoise(
   fasta_file = unique_file,
   output_fasta = denoised_file,
-  sequence_min_L = 10L,
-  sequence_max_L = 1000L,
+  min_length = 10L,
+  max_length = 1000L,
   min_count = 10L,
   threshold = 0.5,
   max_diff = 1L,
@@ -566,7 +560,7 @@ replicates.
 
 The following artificial counts illustrate replicate merging. In the
 analysis workflow, merging takes place after classification in [part
-3](#sequencing-depth-and-diversity), not at this stage.
+3](#downstream-analysis), not at this stage.
 
 ``` r
 replicate_counts <- matrix(
@@ -621,7 +615,7 @@ saveRDS(
 ```
 
 Continue with [reference databases and
-taxonomy](#reference-databases-and-taxonomy).
+classification](#reference-databases-and-classification).
 
 ### References
 
@@ -637,9 +631,9 @@ obitools: a unix-inspired software package for DNA metabarcoding.
 Zhang J, Kobert K, Flouri T, Stamatakis A. (2014). PEAR: a fast and
 accurate Illumina Paired-End reAd mergeR. *Bioinformatics*, 30, 614–620.
 
-<a id="reference-databases-and-taxonomy"></a>
+<a id="reference-databases-and-classification"></a>
 
-## 2. Reference databases and taxonomic assignment
+## 2. Reference databases and classification
 
 
 Build taxonomy resources and reference sequences, then classify the
@@ -699,8 +693,8 @@ METAeDNA::build_ncbi_taxonomy_database(
   sql_path = taxonomy_db,
   download = TRUE,
   resume = TRUE,
-  overwrite = TRUE,
-  overwrite_scope = "database" # overwrite the entire SQL database.
+  overwrite = FALSE, # Set TRUE only when intentionally rebuilding an existing database.
+  overwrite_scope = "database" # With overwrite = TRUE, replace the entire SQLite database.
 )
 ```
 
@@ -793,8 +787,7 @@ Build the local SQLite database:
 ``` r
 METAeDNA::build_col_taxonomy_database(
   col_data = "data/reference/COL/NameUsage.tsv", # Name-usage table extracted from the COL archive.
-  db_path = col_db,
-  overwrite = TRUE
+  db_path = col_db
 )
 ```
 
@@ -802,6 +795,16 @@ The database retains accepted names, synonyms, authorship, rank,
 identifiers, and lineage fields. Exact matching is preferred; optional
 `fuzzy` matching should be inspected because a short edit distance does
 not prove taxonomic identity.
+
+***Load the species checklist:***
+
+The checklist is also used to build the reference database in Step 5.
+
+``` r
+aquatic_names <- read.csv(
+  system.file("extdata", "aquatic_species.csv", package = "METAeDNA") # Built-in aquatic species checklist.
+)
+```
 
 ***Run a query:***
 
@@ -812,11 +815,7 @@ col_matches <- METAeDNA::col_match_species(
   fuzzy = TRUE,
   max_dist = 1
 )
-# Query the built-in Chinese aquatic plant checklist
-aquatic_names <- read.csv(
-  system.file("extdata", "aquatic_species.csv", package = "METAeDNA") # Built-in aquatic species checklist.
-)
-
+# Match names from the checklist.
 col_matches <- METAeDNA::col_match_species(
   aquatic_names$Latin,
   db_path = col_db,
@@ -1258,17 +1257,16 @@ DADA2 joins directly by sequence. In the reference produced here,
 `Species` contains the full scientific name. Missing species assignments
 remain unassigned for the species-level matrix.
 
-[sequencing depth and community diversity](#sequencing-depth-and-diversity).
 
-<a id="sequencing-depth-and-diversity"></a>
+<a id="downstream-analysis"></a>
 
-## 3. Sequencing depth and community diversity
+## 3. Downstream analysis
 
 
 Use reaction counts for sequencing depth and rarefaction, and sample RRA
 values for the community matrix and diversity. This tutorial reads the
 outputs saved in [part 1](#sequence-processing) and [part
-2](#reference-databases-and-taxonomy).
+2](#reference-databases-and-classification).
 
 ### Step 1. Load reaction counts and classifications
 

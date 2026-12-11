@@ -138,9 +138,9 @@ barcode_split <- function(fastq_1, fastq_2, reaction_table, output_dir, n_thread
 #' @param output_fasta (character )string; path to the output FASTA file. If the
 #'   file name ends with \code{.gz} or \code{compress_output = TRUE}, the
 #'   output is gzip-compressed.
-#' @param sequence_min_L (integer); minimum sequence length to retain. Sequences
+#' @param min_length (integer); minimum sequence length to retain. Sequences
 #'   shorter than this threshold are discarded before denoising.
-#' @param sequence_max_L (integer); maximum sequence length to retain. Sequences
+#' @param max_length (integer); maximum sequence length to retain. Sequences
 #'   longer than this threshold are discarded before denoising.
 #' @param min_count (integer) minimum total read count (summed over all PCRs)
 #'   required to keep a sequence. Sequences with total counts below this
@@ -201,8 +201,8 @@ barcode_split <- function(fastq_1, fastq_2, reaction_table, output_dir, n_thread
 #'
 #' @section Citations: Boyer, F., Mercier, C., Bonin, A., Le Bras, Y., Taberlet, P. and Coissac, E. (2016), obitools: a unix-inspired software package for DNA metabarcoding. Mol Ecol Resour, 16: 176-182. \url{https://doi.org/10.1111/1755-0998.12428}
 #' @export
-denoise <- function(fasta_file, output_fasta, sequence_min_L = 1L, sequence_max_L = 1000L, min_count = 1L, threshold = 0.05, n_threads = 32L, max_diff = 1L, max_indel = 0L, keep_internal = TRUE, keep_previous_stat = FALSE, compress_output = FALSE, enable_avx2 = TRUE, debug = FALSE, compress_level = 6L) {
-    invisible(.Call(`_METAeDNA_denoise`, fasta_file, output_fasta, sequence_min_L, sequence_max_L, min_count, threshold, n_threads, max_diff, max_indel, keep_internal, keep_previous_stat, compress_output, enable_avx2, debug, compress_level))
+denoise <- function(fasta_file, output_fasta, min_length = 1L, max_length = 1000L, min_count = 1L, threshold = 0.05, n_threads = 32L, max_diff = 1L, max_indel = 0L, keep_internal = TRUE, keep_previous_stat = FALSE, compress_output = FALSE, enable_avx2 = TRUE, debug = FALSE, compress_level = 6L) {
+    invisible(.Call(`_METAeDNA_denoise`, fasta_file, output_fasta, min_length, max_length, min_count, threshold, n_threads, max_diff, max_indel, keep_internal, keep_previous_stat, compress_output, enable_avx2, debug, compress_level))
 }
 
 #' Validate paired FASTQ files
