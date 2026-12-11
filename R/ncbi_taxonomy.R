@@ -211,7 +211,7 @@ build_database_index <- function(sql_path,
 #'   accession2taxid database with WGS data and indexed.
 #'
 #' @param overwrite (logical) whether existing data may be replaced. If
-#'   \code{FALSE} and \code{sql_path} exists, no changes are made.
+#'   \code{FALSE} and \code{sql_path} exists, the function stops with an error.
 #'
 #' @param overwrite_scope (character) controls what \code{overwrite = TRUE}
 #'   replaces when the database already exists. \code{"database"} removes the
@@ -356,7 +356,15 @@ build_database_index <- function(sql_path,
 #' database created by this function.
 #'
 #' @export
-build_ncbi_taxonomy_database <- function(taxonomy = TRUE, accession = FALSE, include_WGS = FALSE, taxdump_dir = ".", sql_path = "./taxdump.sqlite", overwrite = F, download = T,resume = T,create_index = T, chunk_size = 1000000L, merged_path = NULL, overwrite_scope = c("database", "selected"), accession_index_columns = c("accession", "accession.version")){
+build_ncbi_taxonomy_database <- function(taxonomy = TRUE, accession = FALSE, include_WGS = FALSE, taxdump_dir = ".", sql_path = "./taxdump.sqlite", overwrite = FALSE, download = T,resume = T,create_index = T, chunk_size = 1000000L, merged_path = NULL, overwrite_scope = c("database", "selected"), accession_index_columns = c("accession", "accession.version")){
+  .check_flag(overwrite, "overwrite")
+  if (file.exists(sql_path) && !overwrite) {
+    stop(
+      "The database already exists. Set overwrite = TRUE and choose ",
+      "overwrite_scope to update it.\nDatabase path: ", sql_path,
+      call. = FALSE
+    )
+  }
   start_time <- Sys.time()
   on.exit(show_time(secs = as.numeric(Sys.time() - start_time, units = "secs"), mode = 1))
   overwrite_scope <- match.arg(overwrite_scope)
@@ -489,14 +497,6 @@ build_ncbi_taxonomy_database <- function(taxonomy = TRUE, accession = FALSE, inc
 
   accession <- isTRUE(accession) || isTRUE(include_WGS)
   show_time("Building the SQLite database...")
-  if(file.exists(sql_path) && !overwrite){
-    warning(
-      "The database already exists. Set overwrite = TRUE and choose ",
-      "overwrite_scope to update it.",
-      call. = FALSE
-    )
-    return(invisible(NULL))
-  }
   if(file.exists(sql_path) && overwrite && overwrite_scope == "database"){
     if (unlink(sql_path) != 0L) {
       stop("Could not remove the existing database: ", sql_path)
