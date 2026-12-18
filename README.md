@@ -1,5 +1,9 @@
 # METAeDNA
 
+![GitHub stars](https://img.shields.io/github/stars/intactcircle/METAeDNA)
+![GitHub downloads](https://img.shields.io/github/downloads/intactcircle/METAeDNA/total)
+![GitHub commits](https://img.shields.io/github/commit-activity/t/intactcircle/METAeDNA)
+
 METAeDNA is an R package for environmental DNA (eDNA) metabarcoding analysis,
 from paired-end sequencing reads to taxon abundance matrices and diversity
 estimates. It provides tools for read merging, primer and tag assignment,
@@ -1453,6 +1457,4 @@ Biodiversity Research and Monitoring*. Oxford University Press, Chapter 6,
 
 ## Repository statistics
 
-![GitHub stars](https://img.shields.io/github/stars/intactcircle/METAeDNA)
-![GitHub downloads](https://img.shields.io/github/downloads/intactcircle/METAeDNA/total)
-![GitHub commits](https://img.shields.io/github/commit-activity/t/intactcircle/METAeDNA)
+[![Star History Chart](https://api.star-history.com/svg?repos=intactcircle/METAeDNA&type=Date)](https://www.star-history.com/#intactcircle/METAeDNA&Date)
