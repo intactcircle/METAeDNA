@@ -1451,3 +1451,8 @@ Biodiversity Research and Monitoring*. Oxford University Press, Chapter 6,
 
 [MIT](LICENSE.md).
 
+## Repository statistics
+
+![GitHub stars](https://img.shields.io/github/stars/intactcircle/METAeDNA)
+![GitHub downloads](https://img.shields.io/github/downloads/intactcircle/METAeDNA/total)
+![GitHub commits](https://img.shields.io/github/commit-activity/t/intactcircle/METAeDNA)
