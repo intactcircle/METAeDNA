@@ -71,7 +71,7 @@ bool hamming_k_avx(const uint64_t* A, const uint64_t* B,
         // nibbleMask = t & 0x1111111111111111ULL
         __m256i nib = _mm256_and_si256(t, nibmask);
 
-        // --- popcount 全在寄存器里，不写回内存 ---
+      
 
         // 将 nibbleMask 中的 4 个 64bit 部分独立 popcount
         // AVX2 没有 64-bit popcount，拆成两个 128-bit lane

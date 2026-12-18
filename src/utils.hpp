@@ -22,7 +22,7 @@
 #include <sstream>
 #include <filesystem>
 //#include <emmintrin.h>  // SSE2
-//#include <immintrin.h>  // popcnt intrinsics (可选)
+//#include <immintrin.h>  // popcnt intrinsics
 //-----------------------------------------------------------
 // Unified output stream selector.
 // If compiled with -DUSE_RCPP_OUTPUT or defined before include,

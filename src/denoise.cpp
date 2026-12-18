@@ -12,6 +12,7 @@
 //     outdegree > 0                => "internal"
 //     outdegree == 0 && indegree > 0 => "head"
 //     indegree == 0 && outdegree == 0 => "singleton"
+// The algorithm follows the approach described by Boyer et al. (2016).
 // - Compute cascade depth per PCR for internal nodes as minimal steps to a head
 //   following decreasing abundance.
 // - Append JSON block {"error_detect":{...}} to each FASTA header and write sequences.
